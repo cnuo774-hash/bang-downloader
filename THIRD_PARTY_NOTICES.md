@@ -14,10 +14,11 @@ Bang 将 aria2c 作为独立子进程执行。正式构建固定使用 1.37.0，
 
 aria2 不提供任何担保；在适用法律允许的范围内，作者不对使用该程序造成的损失负责。完整许可证文本包含在 aria2 源代码归档的 `COPYING` 文件中，也可在 https://www.gnu.org/licenses/old-licenses/gpl-2.0.html 查看。
 
-## 波奇酱主题角色图片
+## 月社妃主题角色图片
 
-- 角色：后藤一里（Hitori Gotoh），《ぼっち・ざ・ろっく！ / 孤独摇滚！》
-- 来源：https://bocchi.rocks/tv/character/
-- Copyright：©はまじあき／芳文社・アニプレックス
+- 作品：紙の上の魔法使い / 纸上的魔法使
+- 角色：月社妃（Tsukiyashiro Kisaki）
+- 来源：https://kagura.rdy.jp/kamimaho/qa.html 与官方角色页
+- Copyright：© UGUISU KAGURA，原画：桐葉
 
-角色图片不属于 Bang 的 MIT 授权范围。图片地址与使用位置记录在 `frontend/src/assets/bocchi/SOURCES.md` 中；主题为非官方角色主题。
+角色图片不属于 Bang 的 MIT 授权范围。完整图片地址与使用位置见 `frontend/src/assets/kisaki/SOURCES.md`；主题为非官方主题。纸页下载图标为本项目原创 SVG，不包含角色图像。

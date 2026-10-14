@@ -11,8 +11,9 @@ import {
 import { backend, type PublicConfig, type Task, type TaskEvent } from './api'
 import { TaskStore } from './taskStore'
 import AppIcon from './components/AppIcon.vue'
-import hitoriPortrait from './assets/bocchi/hitori-main.png'
-import hitoriExpressions from './assets/bocchi/hitori-icon.png'
+import kisakiBackground from './assets/kisaki/kisaki-background.jpg'
+import kisakiAvatar from './assets/kisaki/kisaki-avatar.png'
+import appIcon from './assets/app-icon.svg'
 
 const store = reactive(new TaskStore())
 const tasks = computed(() => store.tasks)
@@ -277,14 +278,15 @@ function showError(error: unknown) {
 
 <template>
   <div class="shell">
+    <div class="scene" aria-hidden="true">
+      <img :src="kisakiBackground" alt="" draggable="false" />
+    </div>
     <aside class="sidebar">
       <div class="brand">
-        <span class="brand-mark" aria-hidden="true"
-          >b<span class="hair-clips"><i></i><i></i></span
-        ></span>
+        <img class="brand-mark" :src="appIcon" alt="" draggable="false" />
         <div>
           <strong>Bang<span>.</span></strong
-          ><small>BOCCHI EDITION</small>
+          ><small>KISAKI EDITION</small>
         </div>
       </div>
       <p class="nav-label">工作空间</p>
@@ -308,10 +310,10 @@ function showError(error: unknown) {
       <div class="sidebar-bottom">
         <div class="theme-note">
           <span class="theme-note-icon"
-            ><AppIcon name="music" :size="18"
+            ><AppIcon name="file" :size="18"
           /></span>
-          <p>一个人的下载时间。<small>慢慢来，也没关系。</small></p>
-          <span class="tiny-clips" aria-hidden="true"><i></i><i></i></span>
+          <p>把喜欢的故事留在身边。<small>一页一章，安静抵达。</small></p>
+          <span class="theme-star" aria-hidden="true">✦</span>
         </div>
         <div class="engine-card">
           <span :class="['online-dot', connection]"></span>
@@ -334,7 +336,7 @@ function showError(error: unknown) {
     <main v-if="activeView === 'tasks'" class="downloads-view">
       <header class="topbar">
         <div>
-          <p class="eyebrow">YOUR LITTLE DOWNLOAD SPACE</p>
+          <p class="eyebrow">A LITTLE MAGIC, EVERY DOWNLOAD</p>
           <h1>我的下载<span class="heading-dot">.</span></h1>
         </div>
         <button
@@ -345,22 +347,21 @@ function showError(error: unknown) {
           <AppIcon name="plus" :size="18" />新建任务
         </button>
       </header>
-      <section class="welcome" aria-label="波奇酱主题欢迎区">
+      <section class="welcome" aria-label="月社妃主题欢迎区">
         <div class="welcome-copy">
           <span class="theme-tag"
-            ><span class="tiny-clips" aria-hidden="true"><i></i><i></i></span>
-            BOCCHI THE ROCK!</span
+            ><span class="theme-star" aria-hidden="true">✦</span>
+            紙の上の魔法使い</span
           >
-          <h2>让喜欢的，慢慢抵达。</h2>
-          <p>链接放进来，剩下的交给 Bang。<br />今天也按自己的节奏来就好。</p>
-          <span class="welcome-caption"
-            ><AppIcon name="music" :size="14" /> HITORI GOTOH / GUITAR</span
-          >
+          <h2>让每一份喜欢，成为收藏。</h2>
+          <p>
+            光落在书页上，故事也有了归处。<br />把链接交给
+            Bang，安心等待它抵达。
+          </p>
+          <span class="welcome-caption">TSUKIYASHIRO KISAKI · 月社妃</span>
         </div>
-        <div class="welcome-art" aria-hidden="true">
-          <div class="art-ring"></div>
-          <span class="art-word">ぼっち</span><span class="art-spark">✦</span
-          ><img :src="hitoriPortrait" alt="" draggable="false" />
+        <div class="chapter-mark" aria-hidden="true">
+          <span>01</span><small>THE PAPER COLLECTION</small>
         </div>
       </section>
       <section class="stats" aria-label="下载统计">
@@ -433,8 +434,8 @@ function showError(error: unknown) {
         </div>
         <div v-else-if="!visibleTasks.length" class="empty">
           <img
-            :src="hitoriExpressions"
-            alt="波奇酱的两种表情"
+            :src="kisakiAvatar"
+            alt="月社妃"
             class="empty-character"
             draggable="false"
           />
@@ -557,12 +558,12 @@ function showError(error: unknown) {
     <main v-else class="settings-view">
       <header class="topbar">
         <div>
-          <p class="eyebrow">MAKE YOURSELF AT HOME</p>
+          <p class="eyebrow">A PLACE FOR YOUR STORIES</p>
           <h1>偏好设置<span class="heading-dot">.</span></h1>
         </div>
         <span class="page-chip"
-          ><span class="tiny-clips" aria-hidden="true"><i></i><i></i></span
-          >你的下载，你的节奏</span
+          ><span class="theme-star" aria-hidden="true">✦</span
+          >你的收藏，你的节奏</span
         >
       </header>
       <section class="settings-card">
@@ -571,8 +572,8 @@ function showError(error: unknown) {
             ><AppIcon name="settings" :size="24"
           /></span>
           <div>
-            <h2>给下载一个小小的家</h2>
-            <p>选好目录和速度，下次打开也会记得。</p>
+            <h2>为喜欢的故事，留一个位置</h2>
+            <p>选好保存位置，下一次的抵达也会被记得。</p>
           </div>
         </div>
         <form @submit.prevent="saveSettings">
@@ -618,18 +619,18 @@ function showError(error: unknown) {
         </form>
       </section>
       <section class="theme-card">
-        <img :src="hitoriExpressions" alt="后藤一里" draggable="false" />
+        <img :src="kisakiAvatar" alt="月社妃" draggable="false" />
         <div>
-          <span class="eyebrow">BOCCHI EDITION</span>
-          <h3>粉色，是今天的小小勇气。</h3>
-          <p>后藤一里主题 · 本地优先的下载空间</p>
-          <span class="theme-swatches" aria-label="主题配色：粉、蓝、黄、深灰"
+          <span class="eyebrow">KISAKI EDITION</span>
+          <h3>书页之间，是安静的魔法。</h3>
+          <p>月社妃主题 · 纸上的魔法使</p>
+          <span
+            class="theme-swatches"
+            aria-label="主题配色：暖白、墨蓝、淡金、青绿"
             ><i></i><i></i><i></i><i></i
           ></span>
         </div>
-        <span class="theme-credit"
-          >角色素材 ©はまじあき／芳文社・アニプレックス</span
-        >
+        <span class="theme-credit">插画 © UGUISU KAGURA · 非官方主题</span>
       </section>
     </main>
 
@@ -661,8 +662,8 @@ function showError(error: unknown) {
               <AppIcon name="close" />
             </button>
           </div>
-          <p class="eyebrow">ONE LINK, ONE LITTLE STEP</p>
-          <h2 id="add-title">下一份喜欢，从这里开始。</h2>
+          <p class="eyebrow">A NEW PAGE IN YOUR COLLECTION</p>
+          <h2 id="add-title">为下一份喜欢，翻开新的一页。</h2>
           <p class="dialog-description">放入下载链接，或选择一个种子文件。</p>
           <label for="download-source">下载来源</label
           ><textarea
