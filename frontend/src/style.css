@@ -586,29 +586,6 @@ main {
   color: #b35761;
   background: #fcecee;
 }
-.progress {
-  height: 4px;
-  margin: 12px 0 9px;
-  background: #eaf0e8;
-  border-radius: 10px;
-  overflow: hidden;
-}
-.progress i {
-  display: block;
-  height: 100%;
-  background: #88aba1;
-  border-radius: inherit;
-  transition: width 0.3s;
-}
-.progress.complete i {
-  background: #89b6b6;
-}
-.progress.paused i {
-  background: #d3bd83;
-}
-.progress.error i {
-  background: #ce8c95;
-}
 .task-meta {
   display: flex;
   gap: 12px;
@@ -1384,12 +1361,6 @@ nav button.selected {
 .file-icon {
   background: rgba(231, 240, 225, 0.6);
 }
-.progress {
-  background: #e5eade;
-}
-.progress i {
-  background: linear-gradient(90deg, #a4bfaa, #6c9994);
-}
 .settings-card {
   background: rgba(255, 255, 247, 0.83);
   backdrop-filter: blur(16px);
@@ -1481,5 +1452,60 @@ button:focus-visible {
   }
   .scene img {
     object-position: 67% center;
+  }
+}
+
+.welcome-copy {
+  min-width: 0;
+  flex: 1;
+}
+.welcome-dialogue {
+  max-width: 650px;
+  margin-top: 9px;
+}
+.welcome-dialogue p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.welcome-dialogue p + p {
+  margin-top: 2px;
+}
+.welcome-dialogue .dialogue-question {
+  color: #4d6974;
+  font-size: 12px;
+  font-weight: 550;
+  margin-bottom: 4px;
+}
+.welcome-dialogue em {
+  font-family: 'Songti SC', 'SimSun', serif;
+  font-style: italic;
+  font-synthesis: style;
+}
+.chapter-mark {
+  flex-shrink: 0;
+  margin-left: 20px;
+}
+.task-percent {
+  color: #61877e;
+  flex-shrink: 0;
+}
+.theme-swatches i:nth-child(4) {
+  background: #5c8b7e;
+}
+@media (max-height: 700px) {
+  .welcome-dialogue p {
+    line-height: 1.6;
+  }
+  .welcome h2 {
+    margin-top: 7px;
+    margin-bottom: 5px;
+    font-size: 22px;
+  }
+}
+@media (max-width: 1000px) {
+  .chapter-mark {
+    display: none;
   }
 }

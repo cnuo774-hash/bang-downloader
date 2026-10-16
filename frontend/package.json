@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "typecheck": "vue-tsc --noEmit",
-    "test": "tsc --target ES2022 --module ESNext --outDir .test-dist src/taskStore.ts && node --test tests/*.test.mjs"
+    "test": "tsc --target ES2022 --module ESNext --outDir .test-dist src/taskStore.ts src/presentation.ts && node --test tests/*.test.mjs"
   },
   "dependencies": {
     "vue": "^3.5.13",

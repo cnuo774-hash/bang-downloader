@@ -11,6 +11,14 @@ import {
 import { backend, type PublicConfig, type Task, type TaskEvent } from './api'
 import { TaskStore } from './taskStore'
 import AppIcon from './components/AppIcon.vue'
+import TaskProgress from './components/TaskProgress.vue'
+import {
+  formatBytes as bytes,
+  isPayloadComplete,
+  progressState,
+  taskSizeText,
+  taskStatusLabel
+} from './presentation'
 import kisakiBackground from './assets/kisaki/kisaki-background.jpg'
 import kisakiAvatar from './assets/kisaki/kisaki-avatar.png'
 import appIcon from './assets/app-icon.svg'
@@ -90,7 +98,7 @@ const visibleTasks = computed(() =>
   tasks.value.filter((task) => {
     if (filter.value === 'active')
       return ['active', 'waiting', 'paused'].includes(task.status)
-    if (filter.value === 'complete') return task.status === 'complete'
+    if (filter.value === 'complete') return isPayloadComplete(task)
     return true
   })
 )
@@ -226,35 +234,6 @@ async function remove(task: Task) {
   }
 }
 
-function progress(task: Task) {
-  return task.total > 0 ? Math.min(100, (task.completed / task.total) * 100) : 0
-}
-
-function bytes(value: number) {
-  if (!value) return '0 B'
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  const unit = Math.min(
-    Math.floor(Math.log(value) / Math.log(1024)),
-    units.length - 1
-  )
-  return `${(value / 1024 ** unit).toFixed(unit ? 1 : 0)} ${units[unit]}`
-}
-
-function statusLabel(status: string) {
-  return (
-    (
-      {
-        active: '下载中',
-        waiting: '等待中',
-        paused: '已暂停',
-        complete: '已完成',
-        error: '失败',
-        removed: '已移除'
-      } as Record<string, string>
-    )[status] || status
-  )
-}
-
 function flash(message: string, kind: 'success' | 'error' = 'success') {
   noticeKind.value = kind
   notice.value = message
@@ -354,10 +333,15 @@ function showError(error: unknown) {
             紙の上の魔法使い</span
           >
           <h2>让每一份喜欢，成为收藏。</h2>
-          <p>
-            光落在书页上，故事也有了归处。<br />把链接交给
-            Bang，安心等待它抵达。
-          </p>
+          <div class="welcome-dialogue">
+            <p class="dialogue-question">「呐，你什么时候喜欢上我的」</p>
+            <p><em>-「从看到你的那个瞬间开始」</em></p>
+            <p><em>-「从听到你声音的那个瞬间开始」</em></p>
+            <p>
+              <em>-「最初开始我就只有你哦 至少假如翻阅我最古老的记忆</em
+              >——我在那时已经爱上了你」
+            </p>
+          </div>
           <span class="welcome-caption">TSUKIYASHIRO KISAKI · 月社妃</span>
         </div>
         <div class="chapter-mark" aria-hidden="true">
@@ -427,7 +411,7 @@ function showError(error: unknown) {
           <p>
             {{
               connection === 'error'
-                ? '请重新打开应用，或查看本地日志。'
+                ? '请重新打开应用，或查看缓存目录中的 bang.log。'
                 : '稍等一下，马上就好。'
             }}
           </p>
@@ -445,11 +429,23 @@ function showError(error: unknown) {
                 filter === 'all'
                   ? '这里还很安静。'
                   : filter === 'complete'
-                    ? '还没有已完成的任务'
-                    : '暂时没有进行中的任务'
+                    ? canLoadMore
+                      ? '已加载列表中暂无已完成任务'
+                      : '还没有已完成的任务'
+                    : canLoadMore
+                      ? '已加载列表中暂无进行中任务'
+                      : '暂时没有进行中的任务'
               }}
             </h3>
-            <p>添加磁力链接、HTTP 地址或本地种子。</p>
+            <p>
+              {{
+                taskTotal === 0
+                  ? '添加磁力链接、HTTP(S) 地址或本地种子。'
+                  : canLoadMore
+                    ? '继续加载，查看其余任务。'
+                    : '可在「全部任务」中查看其他记录。'
+              }}
+            </p>
             <button class="secondary" @click="openAdd">
               <AppIcon name="plus" :size="16" />添加任务</button
             ><button
@@ -485,25 +481,22 @@ function showError(error: unknown) {
                   <div class="task-title">
                     <strong :title="item.name">{{ item.name }}</strong
                     ><span :class="['badge', item.status]">{{
-                      statusLabel(item.status)
+                      taskStatusLabel(item)
                     }}</span>
                   </div>
-                  <div
-                    :class="['progress', item.status]"
-                    role="progressbar"
-                    :aria-label="item.name + ' 下载进度'"
-                    :aria-valuenow="
-                      item.total > 0 ? Math.round(progress(item)) : undefined
-                    "
-                    :aria-valuemin="0"
-                    :aria-valuemax="100"
-                  >
-                    <i :style="{ width: `${progress(item)}%` }"></i>
-                  </div>
+                  <TaskProgress
+                    :key="item.id"
+                    :name="item.name"
+                    :status="item.status"
+                    :total="item.total"
+                    :completed="item.completed"
+                  />
                   <div class="task-meta">
+                    <span>{{ taskSizeText(item) }}</span>
                     <span
-                      >{{ bytes(item.completed) }} /
-                      {{ bytes(item.total) }}</span
+                      v-if="progressState(item).percent !== null"
+                      class="task-percent"
+                      >{{ progressState(item).percent }}%</span
                     ><span v-if="item.status === 'active'" class="task-speed"
                       >{{ bytes(item.downloadBps) }}/s</span
                     ><span class="path" :title="item.output">{{
@@ -597,7 +590,7 @@ function showError(error: unknown) {
           </div>
           <label for="download-limit"
             >全局下载限速<span class="field-hint"
-              >支持 512K、10M、1G，留空或 0 表示不限速。</span
+              >支持 512K、10M、1G（每秒字节数），留空或 0 表示不限速。</span
             ></label
           >
           <div class="limit-input">
@@ -671,7 +664,7 @@ function showError(error: unknown) {
             ref="sourceInput"
             v-model="source"
             rows="4"
-            placeholder="粘贴 magnet:、https:// 链接或种子文件路径"
+            placeholder="粘贴磁力链接、HTTP(S) 地址或本地 .torrent 文件路径"
             required
           ></textarea
           ><button type="button" class="file-pick" @click="pickTorrent">
