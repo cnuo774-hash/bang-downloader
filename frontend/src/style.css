@@ -879,11 +879,6 @@ textarea::placeholder {
   font-weight: 600;
   letter-spacing: -0.5px;
 }
-.dialog-description {
-  margin: 0 0 26px;
-  font-size: 11px;
-  color: #8d9e9c;
-}
 .drawer label {
   margin: 21px 0 9px;
   font-size: 11px;
@@ -1508,4 +1503,64 @@ button:focus-visible {
   .chapter-mark {
     display: none;
   }
+}
+
+.add-modes {
+  margin-top: 12px;
+}
+.drawer textarea[rows='2'] {
+  min-height: 58px;
+}
+.mirror-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #426a62;
+  font-size: 12px;
+}
+.submit-error {
+  overflow-wrap: anywhere;
+}
+.batch-summary {
+  margin: 10px 0 14px;
+  font-size: 13px;
+}
+.batch-results {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.batch-results li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #edf2e8;
+  font-size: 12px;
+}
+.batch-outcome {
+  color: #4b6571;
+  overflow-wrap: anywhere;
+}
+.batch-outcome.added {
+  color: #426a62;
+}
+.batch-outcome.failed {
+  color: #a44251;
+}
+.batch-source {
+  grid-column: 2;
+  overflow-wrap: anywhere;
+  color: #5f747b;
+  font-size: 11px;
+}
+.detail-drawer {
+  width: min(554px, 100%);
 }

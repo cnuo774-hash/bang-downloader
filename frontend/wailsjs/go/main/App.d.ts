@@ -5,6 +5,8 @@ import {config} from '../models';
 
 export function Add(arg1:string,arg2:string):Promise<engine.Task>;
 
+export function AddWithSources(arg1:Array<string>,arg2:string):Promise<engine.Task>;
+
 export function ChooseOutput():Promise<string>;
 
 export function ChooseTorrent():Promise<string>;

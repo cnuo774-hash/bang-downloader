@@ -12,6 +12,15 @@ import { backend, type PublicConfig, type Task, type TaskEvent } from './api'
 import { TaskStore } from './taskStore'
 import AppIcon from './components/AppIcon.vue'
 import TaskProgress from './components/TaskProgress.vue'
+import DownloadDetails from './components/DownloadDetails.vue'
+import {
+  addBatch,
+  batchLineLimit,
+  downloadError,
+  speedWindowMs,
+  type BatchResult,
+  type SpeedSample
+} from './downloadTools'
 import {
   formatBytes as bytes,
   isPayloadComplete,
@@ -33,43 +42,107 @@ const config = ref<PublicConfig>({
 const activeView = ref<'tasks' | 'settings'>('tasks')
 const filter = ref<'all' | 'active' | 'complete'>('all')
 const showAdd = ref(false)
+const detailId = ref<string>()
+const detailTask = computed(() =>
+  tasks.value.find((task) => task.id === detailId.value)
+)
+const speedSamples = new Map<string, SpeedSample[]>()
+const sampleTime = ref(performance.now())
+const addMode = ref<'single' | 'batch'>('single')
 const source = ref('')
+const mirrors = ref('')
+const showMirrors = ref(false)
+const batchInput = ref('')
+const batchResults = ref<BatchResult[]>()
+const submitError = ref('')
+const activeInput = computed(() =>
+  addMode.value === 'batch' ? batchInput.value : source.value
+)
+const batchSummary = computed(() => {
+  const results = batchResults.value ?? []
+  const added = results.filter((row) => row.outcome === 'added').length
+  const skipped = results.filter((row) => row.outcome === 'skipped').length
+  return `已入队 ${added} 项，跳过 ${skipped} 行，失败 ${results.length - added - skipped} 项`
+})
 const output = ref('')
 const busy = ref(false)
 const notice = ref('')
 const noticeKind = ref<'success' | 'error'>('success')
 const connection = ref<'connecting' | 'ready' | 'error'>('connecting')
-const dialog = ref<HTMLFormElement>()
+const dialog = ref<HTMLElement>()
+const detailDialog = ref<HTMLElement>()
+const newTaskButton = ref<HTMLButtonElement>()
 const sourceInput = ref<HTMLTextAreaElement>()
+const batchInputElement = ref<HTMLTextAreaElement>()
+const doneButton = ref<HTMLButtonElement>()
 let previousFocus: HTMLElement | null = null
+let previousDetailId: string | undefined
 
-watch(showAdd, async (open) => {
-  if (open) {
-    previousFocus =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null
-    await nextTick()
+const modalOpen = computed(() => showAdd.value || !!detailTask.value)
+watch(modalOpen, async (open) => {
+  await nextTick()
+  if (!open) {
+    const detailButton = previousDetailId
+      ? document.querySelector<HTMLButtonElement>(
+          `[data-detail-task="${CSS.escape(previousDetailId)}"]`
+        )
+      : null
+    const addButton =
+      !previousDetailId && previousFocus?.isConnected
+        ? previousFocus
+        : newTaskButton.value
+    const focusTarget = detailButton ?? addButton
+    focusTarget?.focus()
+  } else if (showAdd.value) {
     sourceInput.value?.focus()
   } else {
-    await nextTick()
-    previousFocus?.focus()
+    detailDialog.value?.querySelector('button')?.focus()
   }
 })
 
 function openAdd(event: MouseEvent) {
-  if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
+  previousDetailId = undefined
+  if (event.currentTarget instanceof HTMLElement)
+    previousFocus = event.currentTarget
+  addMode.value = 'single'
+  submitError.value = ''
+  if (batchResults.value) {
+    batchResults.value = undefined
+    batchInput.value = ''
+  }
   showAdd.value = true
 }
 
+function openDetails(task: Task) {
+  previousDetailId = task.id
+  detailId.value = task.id
+}
+
+function closeDialog() {
+  if (busy.value) return
+  showAdd.value = false
+  detailId.value = undefined
+}
+
+async function changeAddMode(mode: 'single' | 'batch') {
+  addMode.value = mode
+  submitError.value = ''
+  await nextTick()
+  if (mode === 'batch') batchInputElement.value?.focus()
+  else sourceInput.value?.focus()
+}
+
 function trapDialogKeys(event: KeyboardEvent) {
-  if (event.key === 'Escape' && !busy.value) {
-    showAdd.value = false
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    closeDialog()
     return
   }
   if (event.key !== 'Tab') return
-  const controls = dialog.value?.querySelectorAll<HTMLElement>(
-    'button:not(:disabled), input, textarea'
+  const controls = (
+    showAdd.value ? dialog.value : detailDialog.value
+  )?.querySelectorAll<HTMLElement>(
+    'button:not(:disabled), input:not(:disabled), textarea:not(:disabled)'
   )
   if (!controls?.length) return
   // WebKit may skip buttons with the OS default keyboard navigation setting.
@@ -92,6 +165,7 @@ const loadingMore = ref(false)
 let unsubscribe: undefined | (() => void)
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 let disposed = false
+let sampleTimer: ReturnType<typeof setInterval> | undefined
 const pageSize = 100
 
 const visibleTasks = computed(() =>
@@ -113,7 +187,10 @@ onMounted(async () => {
     config.value = await backend.config()
     output.value = config.value.output
     await reload()
+    if (disposed) return
     connection.value = 'ready'
+    sampleSpeeds()
+    sampleTimer = setInterval(sampleSpeeds, 1000)
   } catch (error) {
     connection.value = 'error'
     showError(error)
@@ -124,7 +201,31 @@ onUnmounted(() => {
   disposed = true
   unsubscribe?.()
   clearTimeout(noticeTimer)
+  clearInterval(sampleTimer)
 })
+
+function sampleSpeeds() {
+  const now = performance.now()
+  const loaded = new Set(tasks.value.map((task) => task.id))
+  for (const id of speedSamples.keys()) {
+    if (!loaded.has(id)) speedSamples.delete(id)
+  }
+  for (const task of tasks.value) {
+    const samples = speedSamples.get(task.id) ?? []
+    while (samples.length && samples[0].time < now - speedWindowMs)
+      samples.shift()
+    if (task.status === 'active' || samples.at(-1)?.speed) {
+      const speed =
+        task.status === 'active' && Number.isFinite(task.downloadBps)
+          ? Math.max(0, task.downloadBps)
+          : 0
+      samples.push({ time: now, speed })
+    }
+    if (samples.length) speedSamples.set(task.id, samples)
+    else speedSamples.delete(task.id)
+  }
+  sampleTime.value = now
+}
 
 function upsert(event: TaskEvent) {
   if (!disposed) store.apply(event)
@@ -152,18 +253,58 @@ async function loadMore() {
 }
 
 async function submit() {
-  if (!source.value.trim() || !output.value.trim()) return
+  if (
+    busy.value ||
+    batchResults.value ||
+    !activeInput.value.trim() ||
+    !output.value.trim()
+  )
+    return
   busy.value = true
+  submitError.value = ''
+  const target = output.value
   try {
-    await backend.add(source.value, output.value)
-    await reload()
-    source.value = ''
-    showAdd.value = false
-    flash('任务已加入下载队列')
+    if (addMode.value === 'batch') {
+      batchResults.value = await addBatch(batchInput.value, (link) =>
+        backend.add(link, target)
+      )
+    } else {
+      const primary = source.value.trim()
+      const sources = showMirrors.value
+        ? [
+            ...new Set([
+              primary,
+              ...mirrors.value
+                .split(/\r\n|\n|\r/)
+                .map((line) => line.trim())
+                .filter(Boolean)
+            ])
+          ]
+        : [primary]
+      if (sources.length > 1) await backend.addWithSources(sources, target)
+      else await backend.add(primary, target)
+      source.value = ''
+      mirrors.value = ''
+      showMirrors.value = false
+      showAdd.value = false
+      flash('任务已加入下载队列')
+    }
+    filter.value = 'all'
+    // The queue already accepted the submissions. Task events update the list
+    // even if a fresh snapshot races with another event.
+    try {
+      await reload()
+    } catch (error) {
+      if (!store.initialized) showError(error)
+    }
   } catch (error) {
-    showError(error)
+    submitError.value = downloadError(error)
   } finally {
     busy.value = false
+    if (batchResults.value) {
+      await nextTick()
+      doneButton.value?.focus()
+    }
   }
 }
 
@@ -244,14 +385,7 @@ function flash(message: string, kind: 'success' | 'error' = 'success') {
 }
 
 function showError(error: unknown) {
-  flash(
-    typeof error === 'string'
-      ? error
-      : error instanceof Error
-        ? error.message
-        : '操作失败，请查看日志',
-    'error'
-  )
+  flash(downloadError(error), 'error')
 }
 </script>
 
@@ -260,7 +394,7 @@ function showError(error: unknown) {
     <div class="scene" aria-hidden="true">
       <img :src="kisakiBackground" alt="" draggable="false" />
     </div>
-    <aside class="sidebar">
+    <aside class="sidebar" :inert="modalOpen">
       <div class="brand">
         <img class="brand-mark" :src="appIcon" alt="" draggable="false" />
         <div>
@@ -312,13 +446,18 @@ function showError(error: unknown) {
       </div>
     </aside>
 
-    <main v-if="activeView === 'tasks'" class="downloads-view">
+    <main
+      v-if="activeView === 'tasks'"
+      class="downloads-view"
+      :inert="modalOpen"
+    >
       <header class="topbar">
         <div>
           <p class="eyebrow">A LITTLE MAGIC, EVERY DOWNLOAD</p>
           <h1>我的下载<span class="heading-dot">.</span></h1>
         </div>
         <button
+          ref="newTaskButton"
           class="primary"
           :disabled="connection !== 'ready'"
           @click="openAdd"
@@ -507,6 +646,15 @@ function showError(error: unknown) {
                 </div>
                 <div class="actions">
                   <button
+                    type="button"
+                    :data-detail-task="item.id"
+                    :aria-label="`查看 ${item.name} 的下载详情`"
+                    title="下载详情"
+                    @click="openDetails(item)"
+                  >
+                    <AppIcon name="activity" :size="16" />
+                  </button>
+                  <button
                     v-if="
                       !['complete', 'error', 'removed'].includes(item.status)
                     "
@@ -548,7 +696,7 @@ function showError(error: unknown) {
       </section>
     </main>
 
-    <main v-else class="settings-view">
+    <main v-else class="settings-view" :inert="modalOpen">
       <header class="topbar">
         <div>
           <p class="eyebrow">A PLACE FOR YOUR STORIES</p>
@@ -627,81 +775,226 @@ function showError(error: unknown) {
       </section>
     </main>
 
-    <Transition name="modal"
-      ><div
-        v-if="showAdd"
-        class="backdrop"
-        @click.self="!busy && (showAdd = false)"
-      >
+    <Transition name="modal">
+      <div v-if="showAdd" class="backdrop" @click.self="closeDialog">
         <form
           ref="dialog"
           class="drawer"
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-title"
+          :aria-busy="busy"
           @keydown="trapDialogKeys"
           @submit.prevent="submit"
         >
           <div class="drawer-head">
             <span class="dialog-icon"
-              ><AppIcon name="download" :size="22" /></span
-            ><button
+              ><AppIcon name="download" :size="22"
+            /></span>
+            <button
               type="button"
               class="icon-button close"
               aria-label="关闭添加任务窗口"
               :disabled="busy"
-              @click="showAdd = false"
+              @click="closeDialog"
             >
               <AppIcon name="close" />
             </button>
           </div>
-          <p class="eyebrow">A NEW PAGE IN YOUR COLLECTION</p>
-          <h2 id="add-title">为下一份喜欢，翻开新的一页。</h2>
-          <p class="dialog-description">放入下载链接，或选择一个种子文件。</p>
-          <label for="download-source">下载来源</label
-          ><textarea
-            id="download-source"
-            ref="sourceInput"
-            v-model="source"
-            rows="4"
-            placeholder="粘贴磁力链接、HTTP(S) 地址或本地 .torrent 文件路径"
-            required
-          ></textarea
-          ><button type="button" class="file-pick" @click="pickTorrent">
-            <AppIcon name="file" :size="16" />选择 .torrent 文件<AppIcon
-              name="arrow"
-              :size="14"
-            /></button
-          ><label for="task-output">保存目录</label>
-          <div class="input-row">
-            <input
-              id="task-output"
-              v-model="output"
-              required
-              autocomplete="off"
-            /><button type="button" class="input-button" @click="pickOutput()">
-              <AppIcon name="folder" :size="16" />选择
-            </button>
-          </div>
-          <p class="dialog-hint">移除任务时，已经下载的文件会保留。</p>
-          <div class="drawer-actions">
+          <h2 id="add-title">
+            {{ batchResults ? '批量添加结果' : '新建任务' }}
+          </h2>
+          <template v-if="batchResults">
+            <p class="batch-summary" role="status">{{ batchSummary }}</p>
+            <ul class="batch-results" aria-label="逐行处理结果">
+              <li v-for="row in batchResults" :key="row.line">
+                <strong>第 {{ row.line }} 行</strong>
+                <span :class="['batch-outcome', row.outcome]">{{
+                  row.message
+                }}</span>
+                <span
+                  v-if="row.source"
+                  class="batch-source"
+                  :title="row.source"
+                  >{{ row.source }}</span
+                >
+              </li>
+            </ul>
+            <p class="dialog-hint">已入队的任务可在下载列表中查看进度。</p>
+            <div class="drawer-actions">
+              <button
+                ref="doneButton"
+                type="button"
+                class="primary"
+                :disabled="busy"
+                @click="closeDialog"
+              >
+                完成
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <div class="tabs add-modes" role="group" aria-label="添加方式">
+              <button
+                type="button"
+                :class="{ active: addMode === 'single' }"
+                :aria-pressed="addMode === 'single'"
+                :disabled="busy"
+                @click="changeAddMode('single')"
+              >
+                单个任务
+              </button>
+              <button
+                type="button"
+                :class="{ active: addMode === 'batch' }"
+                :aria-pressed="addMode === 'batch'"
+                :disabled="busy"
+                @click="changeAddMode('batch')"
+              >
+                批量添加
+              </button>
+            </div>
+            <template v-if="addMode === 'single'">
+              <label for="download-source">下载来源</label>
+              <textarea
+                id="download-source"
+                ref="sourceInput"
+                v-model="source"
+                rows="2"
+                placeholder="粘贴磁力链接、HTTP(S) 地址或本地 .torrent 文件路径"
+                :disabled="busy"
+                required
+              ></textarea>
+              <button
+                type="button"
+                class="file-pick"
+                :disabled="busy"
+                @click="pickTorrent"
+              >
+                <AppIcon name="file" :size="16" />选择 .torrent 文件<AppIcon
+                  name="arrow"
+                  :size="14"
+                />
+              </button>
+              <button
+                type="button"
+                class="mirror-toggle"
+                :disabled="busy"
+                :aria-expanded="showMirrors"
+                @click="showMirrors = !showMirrors"
+              >
+                <AppIcon name="link" :size="16" />{{
+                  showMirrors ? '收起备用下载源' : '设置备用下载源'
+                }}
+              </button>
+              <template v-if="showMirrors">
+                <label for="download-mirrors">备用下载源（可选）</label>
+                <textarea
+                  id="download-mirrors"
+                  v-model="mirrors"
+                  rows="2"
+                  :disabled="busy"
+                  aria-describedby="mirror-hint"
+                ></textarea>
+                <p id="mirror-hint" class="dialog-hint">
+                  每行一个 HTTP(S) 地址。主源和备用源必须指向同一个文件。
+                </p>
+              </template>
+            </template>
+            <template v-else>
+              <label for="batch-sources">下载来源</label>
+              <textarea
+                id="batch-sources"
+                ref="batchInputElement"
+                v-model="batchInput"
+                rows="6"
+                placeholder="每行一个 HTTP(S) 地址、磁力链接或本地 .torrent 路径"
+                aria-describedby="batch-hint"
+                :disabled="busy"
+                required
+              ></textarea>
+              <p id="batch-hint" class="dialog-hint">
+                每批最多
+                {{ batchLineLimit }} 行，自动跳过空行和本批内重复的来源。
+              </p>
+            </template>
+            <label for="task-output">保存目录</label>
+            <div class="input-row">
+              <input
+                id="task-output"
+                v-model="output"
+                required
+                autocomplete="off"
+                :disabled="busy"
+              />
+              <button
+                type="button"
+                class="input-button"
+                :disabled="busy"
+                @click="pickOutput()"
+              >
+                <AppIcon name="folder" :size="16" />选择
+              </button>
+            </div>
+            <p v-if="submitError" class="task-error submit-error" role="alert">
+              {{ submitError }}
+            </p>
+            <div class="drawer-actions">
+              <button
+                type="button"
+                class="ghost"
+                :disabled="busy"
+                @click="closeDialog"
+              >
+                取消
+              </button>
+              <button
+                class="primary"
+                :disabled="busy || !activeInput.trim() || !output.trim()"
+              >
+                {{
+                  busy
+                    ? '正在添加…'
+                    : addMode === 'batch'
+                      ? '添加到队列'
+                      : '开始下载'
+                }}
+                <AppIcon name="arrow" :size="17" />
+              </button>
+            </div>
+          </template>
+        </form>
+      </div>
+    </Transition>
+    <Transition name="modal">
+      <div v-if="detailTask" class="backdrop" @click.self="closeDialog">
+        <section
+          ref="detailDialog"
+          class="drawer detail-drawer"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="detail-title"
+          @keydown="trapDialogKeys"
+        >
+          <div class="drawer-head">
+            <h2 id="detail-title">下载详情</h2>
             <button
               type="button"
-              class="ghost"
-              :disabled="busy"
-              @click="showAdd = false"
+              class="icon-button close"
+              aria-label="关闭下载详情"
+              @click="closeDialog"
             >
-              再想想</button
-            ><button
-              class="primary"
-              :disabled="busy || !source.trim() || !output.trim()"
-            >
-              {{ busy ? '正在添加…' : '开始下载'
-              }}<AppIcon name="arrow" :size="17" />
+              <AppIcon name="close" />
             </button>
           </div>
-        </form></div
-    ></Transition>
+          <DownloadDetails
+            :task="detailTask"
+            :samples="speedSamples.get(detailTask.id) ?? []"
+            :now="sampleTime"
+          />
+        </section>
+      </div>
+    </Transition>
     <Transition name="toast"
       ><div
         v-if="notice"

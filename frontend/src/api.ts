@@ -1,6 +1,7 @@
 import { EventsOff, EventsOn } from '../wailsjs/runtime/runtime'
 import {
   Add,
+  AddWithSources,
   ChooseOutput,
   ChooseTorrent,
   Config,
@@ -18,6 +19,7 @@ export type PublicConfig = { output: string; maxDownload: string; engineVersion:
 
 export const backend = {
   add: (source: string, output: string) => Add(source, output) as Promise<Task>,
+  addWithSources: (sources: string[], output: string) => AddWithSources(sources, output) as Promise<Task>,
   config: () => Config() as Promise<PublicConfig>,
   list: (offset = 0, limit = 100) => ListTasks(offset, limit) as Promise<TaskPage>,
   saveSettings: (output: string, maxDownload: string) => SaveSettings(output, maxDownload),

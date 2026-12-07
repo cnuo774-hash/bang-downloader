@@ -6,6 +6,10 @@ export function Add(arg1, arg2) {
   return window['go']['main']['App']['Add'](arg1, arg2);
 }
 
+export function AddWithSources(arg1, arg2) {
+  return window['go']['main']['App']['AddWithSources'](arg1, arg2);
+}
+
 export function ChooseOutput() {
   return window['go']['main']['App']['ChooseOutput']();
 }

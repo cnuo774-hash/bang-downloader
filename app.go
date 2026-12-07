@@ -34,11 +34,11 @@ func (a *App) startup(ctx context.Context) {
 }
 
 func (a *App) Add(source, output string) (engine.Task, error) {
-	target, err := downloader.ResolveOutput(output)
-	if err != nil {
-		return engine.Task{}, err
-	}
-	return a.manager.Add(a.ctx, source, target)
+	return a.manager.Add(a.ctx, source, output)
+}
+
+func (a *App) AddWithSources(sources []string, output string) (engine.Task, error) {
+	return a.manager.AddWithSources(a.ctx, sources, output)
 }
 
 func (a *App) ListTasks(offset, limit int) engine.TaskPage {
