@@ -391,7 +391,7 @@ function showError(error: unknown) {
 
 <template>
   <div class="shell">
-    <div class="scene" aria-hidden="true">
+    <div v-if="activeView === 'settings'" class="scene" aria-hidden="true">
       <img :src="kisakiBackground" alt="" draggable="false" />
     </div>
     <aside class="sidebar" :inert="modalOpen">
@@ -453,7 +453,6 @@ function showError(error: unknown) {
     >
       <header class="topbar">
         <div>
-          <p class="eyebrow">A LITTLE MAGIC, EVERY DOWNLOAD</p>
           <h1>我的下载<span class="heading-dot">.</span></h1>
         </div>
         <button
@@ -466,14 +465,12 @@ function showError(error: unknown) {
         </button>
       </header>
       <section class="welcome" aria-label="月社妃主题欢迎区">
+        <div class="welcome-art" aria-hidden="true">
+          <img :src="kisakiBackground" alt="" draggable="false" />
+        </div>
         <div class="welcome-copy">
-          <span class="theme-tag"
-            ><span class="theme-star" aria-hidden="true">✦</span>
-            紙の上の魔法使い</span
-          >
-          <h2>让每一份喜欢，成为收藏。</h2>
+          <h2>「呐，你什么时候喜欢上我的」</h2>
           <div class="welcome-dialogue">
-            <p class="dialogue-question">「呐，你什么时候喜欢上我的」</p>
             <p><em>-「从看到你的那个瞬间开始」</em></p>
             <p><em>-「从听到你声音的那个瞬间开始」</em></p>
             <p>
@@ -481,10 +478,6 @@ function showError(error: unknown) {
               >——我在那时已经爱上了你」
             </p>
           </div>
-          <span class="welcome-caption">TSUKIYASHIRO KISAKI · 月社妃</span>
-        </div>
-        <div class="chapter-mark" aria-hidden="true">
-          <span>01</span><small>THE PAPER COLLECTION</small>
         </div>
       </section>
       <section class="stats" aria-label="下载统计">
