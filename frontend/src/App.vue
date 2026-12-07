@@ -28,6 +28,9 @@ import {
   taskSizeText,
   taskStatusLabel
 } from './presentation'
+import kisakiBackground from './assets/kisaki/kisaki-background.jpg'
+import kisakiAvatar from './assets/kisaki/kisaki-avatar.png'
+import appIcon from './assets/app-icon.svg'
 
 const store = reactive(new TaskStore())
 const tasks = computed(() => store.tasks)
@@ -388,14 +391,20 @@ function showError(error: unknown) {
 
 <template>
   <div class="shell">
+    <div class="scene" aria-hidden="true">
+      <img :src="kisakiBackground" alt="" draggable="false" />
+    </div>
     <aside class="sidebar" :inert="modalOpen">
       <div class="brand">
-        <span class="brand-mark"><AppIcon name="download" :size="21" /></span>
-        <strong>Bang</strong>
+        <img class="brand-mark" :src="appIcon" alt="" draggable="false" />
+        <div>
+          <strong>Bang<span>.</span></strong
+          ><small>KISAKI EDITION</small>
+        </div>
       </div>
+      <p class="nav-label">工作空间</p>
       <nav aria-label="主导航">
         <button
-          aria-label="下载任务"
           :class="{ selected: activeView === 'tasks' }"
           :aria-current="activeView === 'tasks' ? 'page' : undefined"
           @click="activeView = 'tasks'"
@@ -404,7 +413,6 @@ function showError(error: unknown) {
           ><span v-if="taskTotal" class="nav-count">{{ taskTotal }}</span>
         </button>
         <button
-          aria-label="偏好设置"
           :class="{ selected: activeView === 'settings' }"
           :aria-current="activeView === 'settings' ? 'page' : undefined"
           @click="activeView = 'settings'"
@@ -413,6 +421,13 @@ function showError(error: unknown) {
         </button>
       </nav>
       <div class="sidebar-bottom">
+        <div class="theme-note">
+          <span class="theme-note-icon"
+            ><AppIcon name="file" :size="18"
+          /></span>
+          <p>把喜欢的故事留在身边。<small>一页一章，安静抵达。</small></p>
+          <span class="theme-star" aria-hidden="true">✦</span>
+        </div>
         <div class="engine-card">
           <span :class="['online-dot', connection]"></span>
           <div>
@@ -425,6 +440,7 @@ function showError(error: unknown) {
             }}</strong
             ><small>aria2 {{ config.engineVersion }}</small>
           </div>
+          <span class="engine-local">LOCAL</span>
         </div>
         <p class="edition-label">Bang Downloader <span>2.0.1</span></p>
       </div>
@@ -436,7 +452,10 @@ function showError(error: unknown) {
       :inert="modalOpen"
     >
       <header class="topbar">
-        <h1>下载任务</h1>
+        <div>
+          <p class="eyebrow">A LITTLE MAGIC, EVERY DOWNLOAD</p>
+          <h1>我的下载<span class="heading-dot">.</span></h1>
+        </div>
         <button
           ref="newTaskButton"
           class="primary"
@@ -446,25 +465,45 @@ function showError(error: unknown) {
           <AppIcon name="plus" :size="18" />新建任务
         </button>
       </header>
+      <section class="welcome" aria-label="月社妃主题欢迎区">
+        <div class="welcome-copy">
+          <span class="theme-tag"
+            ><span class="theme-star" aria-hidden="true">✦</span>
+            紙の上の魔法使い</span
+          >
+          <h2>让每一份喜欢，成为收藏。</h2>
+          <div class="welcome-dialogue">
+            <p class="dialogue-question">「呐，你什么时候喜欢上我的」</p>
+            <p><em>-「从看到你的那个瞬间开始」</em></p>
+            <p><em>-「从听到你声音的那个瞬间开始」</em></p>
+            <p>
+              <em>-「最初开始我就只有你哦 至少假如翻阅我最古老的记忆</em
+              >——我在那时已经爱上了你」
+            </p>
+          </div>
+          <span class="welcome-caption">TSUKIYASHIRO KISAKI · 月社妃</span>
+        </div>
+        <div class="chapter-mark" aria-hidden="true">
+          <span>01</span><small>THE PAPER COLLECTION</small>
+        </div>
+      </section>
       <section class="stats" aria-label="下载统计">
         <article>
-          <span class="stat-icon speed-icon"><AppIcon name="activity" /></span>
+          <span class="stat-icon pink"><AppIcon name="activity" /></span>
           <div>
             <small>当前速度</small
             ><strong>{{ bytes(totalSpeed) }}<em>/s</em></strong>
           </div>
         </article>
         <article>
-          <span class="stat-icon download-icon"
-            ><AppIcon name="download"
-          /></span>
+          <span class="stat-icon blue"><AppIcon name="download" /></span>
           <div>
             <small>下载中</small
             ><strong>{{ activeCount }}<em>项任务</em></strong>
           </div>
         </article>
         <article>
-          <span class="stat-icon complete-icon"><AppIcon name="check" /></span>
+          <span class="stat-icon yellow"><AppIcon name="check" /></span>
           <div>
             <small>已完成</small
             ><strong>{{ completeCount }}<em>项任务</em></strong>
@@ -492,11 +531,7 @@ function showError(error: unknown) {
               }}</span>
             </button>
           </div>
-          <button
-            class="ghost directory-button"
-            aria-label="打开下载目录"
-            @click="openOutput"
-          >
+          <button class="ghost directory-button" @click="openOutput">
             <AppIcon name="folder" :size="16" />下载目录
           </button>
         </div>
@@ -516,17 +551,22 @@ function showError(error: unknown) {
             {{
               connection === 'error'
                 ? '请重新打开应用，或查看缓存目录中的 bang.log。'
-                : '正在加载任务记录。'
+                : '稍等一下，马上就好。'
             }}
           </p>
         </div>
         <div v-else-if="!visibleTasks.length" class="empty">
-          <span class="empty-icon"><AppIcon name="download" :size="28" /></span>
+          <img
+            :src="kisakiAvatar"
+            alt="月社妃"
+            class="empty-character"
+            draggable="false"
+          />
           <div>
             <h3>
               {{
                 filter === 'all'
-                  ? '暂无下载任务'
+                  ? '这里还很安静。'
                   : filter === 'complete'
                     ? canLoadMore
                       ? '已加载列表中暂无已完成任务'
@@ -649,15 +689,34 @@ function showError(error: unknown) {
               }}<AppIcon name="arrow" :size="14" /></button
           ></template>
         </DynamicScroller>
+        <footer class="panel-footer">
+          <span><span class="footer-dot"></span>本地下载 · 文件由你保管</span
+          ><span>按自己的节奏来。</span>
+        </footer>
       </section>
     </main>
 
     <main v-else class="settings-view" :inert="modalOpen">
       <header class="topbar">
-        <h1>偏好设置</h1>
+        <div>
+          <p class="eyebrow">A PLACE FOR YOUR STORIES</p>
+          <h1>偏好设置<span class="heading-dot">.</span></h1>
+        </div>
+        <span class="page-chip"
+          ><span class="theme-star" aria-hidden="true">✦</span
+          >你的收藏，你的节奏</span
+        >
       </header>
       <section class="settings-card">
-        <h2 class="settings-heading">下载设置</h2>
+        <div class="settings-intro">
+          <span class="settings-icon"
+            ><AppIcon name="settings" :size="24"
+          /></span>
+          <div>
+            <h2>为喜欢的故事，留一个位置</h2>
+            <p>选好保存位置，下一次的抵达也会被记得。</p>
+          </div>
+        </div>
         <form @submit.prevent="saveSettings">
           <label for="default-output"
             >默认保存目录<span class="field-hint"
@@ -691,13 +750,28 @@ function showError(error: unknown) {
             /><span>所有下载任务</span>
           </div>
           <div class="settings-actions">
-            <button class="primary" :disabled="busy || connection !== 'ready'">
+            <span>设置保存在这台电脑上。</span
+            ><button class="primary" :disabled="busy || connection !== 'ready'">
               <AppIcon name="check" :size="16" />{{
                 busy ? '正在保存…' : '保存设置'
               }}
             </button>
           </div>
         </form>
+      </section>
+      <section class="theme-card">
+        <img :src="kisakiAvatar" alt="月社妃" draggable="false" />
+        <div>
+          <span class="eyebrow">KISAKI EDITION</span>
+          <h3>书页之间，是安静的魔法。</h3>
+          <p>月社妃主题 · 纸上的魔法使</p>
+          <span
+            class="theme-swatches"
+            aria-label="主题配色：暖白、墨蓝、淡金、青绿"
+            ><i></i><i></i><i></i><i></i
+          ></span>
+        </div>
+        <span class="theme-credit">插画 © UGUISU KAGURA · 非官方主题</span>
       </section>
     </main>
 
