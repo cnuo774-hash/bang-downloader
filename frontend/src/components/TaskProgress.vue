@@ -42,7 +42,7 @@ const valueText = computed(() => {
 .task-progress {
   height: 4px;
   margin: 12px 0 9px;
-  background: #e5eade;
+  background: #e5ebf4;
   border-radius: 10px;
   overflow: hidden;
 }
@@ -52,14 +52,14 @@ const valueText = computed(() => {
   height: 100%;
   border-radius: inherit;
   transform-origin: left center;
-  background: linear-gradient(90deg, #a4bfaa, #6c9994);
+  background: var(--accent);
   transition: transform 0.35s linear;
 }
 .complete .progress-fill {
-  background: #89b6b6;
+  background: #36a175;
 }
 .paused .progress-fill {
-  background: #d3bd83;
+  background: #cb9a38;
 }
 .error .progress-fill {
   background: #ce8c95;

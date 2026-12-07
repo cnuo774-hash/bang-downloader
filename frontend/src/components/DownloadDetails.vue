@@ -125,7 +125,7 @@ const latest = computed(() => points.value.at(-1))
   margin: 17px 0 0;
 }
 .download-metrics dt {
-  color: #5f747b;
+  color: #596b82;
   font-size: 11px;
   margin-bottom: 4px;
 }
@@ -140,9 +140,9 @@ const latest = computed(() => points.value.at(-1))
 .speed-chart {
   margin: 19px 0 0;
   padding: 14px;
-  border: 1px solid #dce5d8;
+  border: 1px solid #dce5f3;
   border-radius: 10px;
-  background: #f4f7ee;
+  background: #f6f8fc;
 }
 .speed-chart figcaption {
   margin-bottom: 10px;
@@ -154,7 +154,7 @@ const latest = computed(() => points.value.at(-1))
   display: flex;
   justify-content: space-between;
   font-size: 10px;
-  color: #5f747b;
+  color: #596b82;
 }
 .speed-chart svg {
   display: block;
@@ -163,23 +163,23 @@ const latest = computed(() => points.value.at(-1))
   margin: 4px 0;
 }
 .chart-grid {
-  stroke: #d9e2d7;
+  stroke: #dce5f3;
   stroke-width: 1;
 }
 .speed-chart polyline {
   fill: none;
-  stroke: #4b756d;
+  stroke: var(--accent);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .speed-chart circle {
-  fill: #4b756d;
+  fill: var(--accent);
 }
 .speed-chart p {
   margin: 0;
-  color: #5f747b;
+  color: #596b82;
   font-size: 11px;
 }
 </style>
