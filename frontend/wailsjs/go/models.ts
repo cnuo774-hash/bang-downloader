@@ -4,6 +4,7 @@ export namespace config {
 	    output: string;
 	    maxDownload: string;
 	    engineVersion: string;
+	    appearance: string;
 
 	    static createFrom(source: any = {}) {
 	        return new PublicConfig(source);
@@ -14,6 +15,7 @@ export namespace config {
 	        this.output = source["output"];
 	        this.maxDownload = source["maxDownload"];
 	        this.engineVersion = source["engineVersion"];
+	        this.appearance = source["appearance"];
 	    }
 	}
 

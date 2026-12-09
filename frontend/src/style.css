@@ -582,8 +582,8 @@ main {
 }
 .task-title strong {
   min-width: 0;
-  font-size: 12px;
-  font-weight: 550;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -597,8 +597,8 @@ main {
   background: #eef1ed;
 }
 .badge.active {
-  color: #577f77;
-  background: #e8f1e8;
+  color: var(--active-ink, #245d53);
+  background: var(--active-surface, #deeee6);
 }
 .badge.complete {
   color: #4e8585;
@@ -614,21 +614,16 @@ main {
 }
 .task-meta {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
-  color: #82939a;
-  font-size: 10px;
+  color: #5d6f7a;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 .task-speed {
-  color: #61877e;
-}
-.task-meta .path {
-  margin-left: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--active-ink, #245d53);
+  font-weight: 650;
   white-space: nowrap;
-  max-width: 38%;
-  color: #9eaab0;
 }
 .task-error {
   margin: 8px 0 0;
@@ -1030,9 +1025,6 @@ textarea::placeholder {
   .stats strong {
     font-size: 17px;
   }
-  .task-meta .path {
-    max-width: 25%;
-  }
 }
 @media (max-height: 700px) {
   main {
@@ -1143,7 +1135,6 @@ textarea::placeholder {
   .empty p {
     font-size: 10px;
   }
-  .task-meta .path,
   .panel-footer > span:last-child,
   .page-chip {
     display: none;
@@ -1382,8 +1373,40 @@ button:focus-visible {
   }
 }
 .task-percent {
-  color: #61877e;
+  color: #546b73;
   flex-shrink: 0;
+}
+.task-row.active .task-percent {
+  color: var(--active-ink, #245d53);
+  font-weight: 650;
+}
+.appearance-card {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px 15px;
+  padding: 16px 22px;
+  margin-bottom: 14px;
+}
+.appearance-card h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.appearance-options {
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.appearance-options button {
+  min-width: 58px;
+  white-space: nowrap;
+}
+.appearance-card p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #526775;
+  font-size: 11px;
 }
 .theme-swatches i:nth-child(4) {
   background: #5c8b7e;
@@ -1447,4 +1470,85 @@ button:focus-visible {
 }
 .detail-drawer {
   width: min(554px, 100%);
+}
+
+/* The simple appearance uses the same task list and dialogs. */
+.shell[data-appearance='simple'] {
+  --accent: #3263c3;
+  --accent-deep: #2559b7;
+  --line: #dce3ee;
+  --active-ink: #2454ad;
+  --active-surface: #e8f0ff;
+  --progress-track: #e5ebf4;
+  --progress-active: #3263c3;
+  --progress-complete: #a7cbbd;
+  color: #202c3d;
+  background: #f4f6fa;
+}
+[data-appearance='simple'] .sidebar,
+[data-appearance='simple'] .stats article,
+[data-appearance='simple'] .task-panel,
+[data-appearance='simple'] .settings-card,
+[data-appearance='simple'] .drawer {
+  background: #fff;
+  border-color: var(--line);
+  backdrop-filter: none;
+}
+[data-appearance='simple'] .brand {
+  padding-bottom: 27px;
+}
+[data-appearance='simple'] .plain-brand,
+[data-appearance='simple'] .plain-empty-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--accent-deep);
+}
+[data-appearance='simple'] .plain-empty-icon {
+  width: 52px;
+  height: 52px;
+  color: var(--active-ink);
+  background: var(--active-surface);
+}
+[data-appearance='simple'] nav button.selected,
+[data-appearance='simple'] .tabs button.active,
+[data-appearance='simple'] .nav-count,
+[data-appearance='simple'] .tab-count,
+[data-appearance='simple'] .secondary,
+[data-appearance='simple'] .stat-icon.pink,
+[data-appearance='simple'] .stat-icon.blue,
+[data-appearance='simple'] .dialog-icon,
+[data-appearance='simple'] .settings-icon {
+  color: var(--active-ink);
+  background: var(--active-surface);
+  border-color: var(--line);
+}
+[data-appearance='simple'] nav button.selected::before {
+  background: var(--accent);
+}
+[data-appearance='simple'] .primary {
+  background: var(--accent-deep);
+}
+[data-appearance='simple'] .primary:hover:not(:disabled) {
+  background: #1a4699;
+}
+[data-appearance='simple'] .task-row {
+  border-color: #eaf0f7;
+}
+[data-appearance='simple'] .task-row:hover,
+[data-appearance='simple'] .file-pick,
+[data-appearance='simple'] .batch-results li {
+  background: #f2f5fb;
+}
+[data-appearance='simple'] .drawer h2,
+[data-appearance='simple'] .empty h3 {
+  font-family: inherit;
+  color: #202c3d;
+}
+[data-appearance='simple'] button:focus-visible {
+  outline-color: #8eb5ff;
 }

@@ -7,6 +7,7 @@ const props = defineProps<{
   status: string
   total: number
   completed: number
+  compactComplete?: boolean
 }>()
 const view = computed(() => progressState(props))
 const valueText = computed(() => {
@@ -22,7 +23,11 @@ const valueText = computed(() => {
     :class="[
       'task-progress',
       status,
-      { unknown: view.unknown, indeterminate: view.indeterminate }
+      {
+        unknown: view.unknown,
+        indeterminate: view.indeterminate,
+        'compact-complete': compactComplete
+      }
     ]"
     role="progressbar"
     :aria-label="`${name} 下载进度${view.indeterminate ? '，文件大小未知' : ''}`"
@@ -42,7 +47,7 @@ const valueText = computed(() => {
 .task-progress {
   height: 4px;
   margin: 12px 0 9px;
-  background: #e5eade;
+  background: var(--progress-track, #e5eade);
   border-radius: 10px;
   overflow: hidden;
 }
@@ -52,11 +57,16 @@ const valueText = computed(() => {
   height: 100%;
   border-radius: inherit;
   transform-origin: left center;
-  background: linear-gradient(90deg, #a4bfaa, #6c9994);
+  background: var(--progress-active, #34786e);
   transition: transform 0.35s linear;
 }
 .complete .progress-fill {
-  background: #89b6b6;
+  background: var(--progress-complete, #9fbcb3);
+}
+.complete.compact-complete {
+  height: 2px;
+  margin-top: 13px;
+  margin-bottom: 10px;
 }
 .paused .progress-fill {
   background: #d3bd83;

@@ -10,19 +10,30 @@ import {
   Pause,
   Remove,
   Resume,
-  SaveSettings
+  SaveSettings,
+  SetAppearance
 } from '../wailsjs/go/main/App'
 
 import type { Task, TaskEvent, TaskPage } from './taskStore'
 export type { Task, TaskEvent, TaskPage } from './taskStore'
-export type PublicConfig = { output: string; maxDownload: string; engineVersion: string }
+export type Appearance = 'kisaki' | 'simple'
+export type PublicConfig = Omit<
+  Awaited<ReturnType<typeof Config>>,
+  'appearance'
+> & {
+  appearance: Appearance
+}
 
 export const backend = {
   add: (source: string, output: string) => Add(source, output) as Promise<Task>,
-  addWithSources: (sources: string[], output: string) => AddWithSources(sources, output) as Promise<Task>,
+  addWithSources: (sources: string[], output: string) =>
+    AddWithSources(sources, output) as Promise<Task>,
   config: () => Config() as Promise<PublicConfig>,
-  list: (offset = 0, limit = 100) => ListTasks(offset, limit) as Promise<TaskPage>,
-  saveSettings: (output: string, maxDownload: string) => SaveSettings(output, maxDownload),
+  setAppearance: (appearance: Appearance) => SetAppearance(appearance),
+  list: (offset = 0, limit = 100) =>
+    ListTasks(offset, limit) as Promise<TaskPage>,
+  saveSettings: (output: string, maxDownload: string) =>
+    SaveSettings(output, maxDownload),
   openOutput: () => OpenOutput(),
   chooseTorrent: () => ChooseTorrent(),
   chooseOutput: () => ChooseOutput(),

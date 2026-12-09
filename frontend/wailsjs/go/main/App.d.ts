@@ -25,4 +25,6 @@ export function Resume(arg1:string):Promise<void>;
 
 export function SaveSettings(arg1:string,arg2:string):Promise<void>;
 
+export function SetAppearance(arg1:string):Promise<void>;
+
 export function SetOutput(arg1:string):Promise<void>;

@@ -51,6 +51,21 @@ func (a *App) Config() config.PublicConfig {
 	return a.cfg.Public()
 }
 
+func (a *App) SetAppearance(appearance string) error {
+	if appearance != config.AppearanceKisaki && appearance != config.AppearanceSimple {
+		return fmt.Errorf("不支持此外观")
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	next := *a.cfg
+	next.Appearance = appearance
+	if err := config.Save(&next); err != nil {
+		return err
+	}
+	*a.cfg = next
+	return nil
+}
+
 func (a *App) SetOutput(output string) error {
 	target, err := downloader.ResolveOutput(output)
 	if err != nil {

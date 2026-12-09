@@ -168,14 +168,14 @@ const latest = computed(() => points.value.at(-1))
 }
 .speed-chart polyline {
   fill: none;
-  stroke: #4b756d;
+  stroke: var(--progress-active, #34786e);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .speed-chart circle {
-  fill: #4b756d;
+  fill: var(--progress-active, #34786e);
 }
 .speed-chart p {
   margin: 0;

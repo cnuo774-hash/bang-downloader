@@ -14,6 +14,7 @@ type Config struct {
 	Output        string `json:"output"`
 	RPCSecret     string `json:"rpcSecret"`
 	MaxDownload   string `json:"maxDownload,omitempty"`
+	Appearance    string `json:"appearance,omitempty"`
 	EngineVersion string `json:"engineVersion"`
 	dirty         bool
 	path          string
@@ -23,10 +24,20 @@ type PublicConfig struct {
 	Output        string `json:"output"`
 	MaxDownload   string `json:"maxDownload"`
 	EngineVersion string `json:"engineVersion"`
+	Appearance    string `json:"appearance"`
 }
 
+const (
+	AppearanceKisaki = "kisaki"
+	AppearanceSimple = "simple"
+)
+
 func (c *Config) Public() PublicConfig {
-	return PublicConfig{Output: c.Output, MaxDownload: c.MaxDownload, EngineVersion: c.EngineVersion}
+	appearance := c.Appearance
+	if appearance != AppearanceSimple {
+		appearance = AppearanceKisaki
+	}
+	return PublicConfig{Output: c.Output, MaxDownload: c.MaxDownload, EngineVersion: c.EngineVersion, Appearance: appearance}
 }
 
 func (c *Config) Dirty() bool { return c.dirty }

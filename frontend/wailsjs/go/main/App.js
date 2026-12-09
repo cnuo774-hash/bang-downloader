@@ -46,6 +46,10 @@ export function SaveSettings(arg1, arg2) {
   return window['go']['main']['App']['SaveSettings'](arg1, arg2);
 }
 
+export function SetAppearance(arg1) {
+  return window['go']['main']['App']['SetAppearance'](arg1);
+}
+
 export function SetOutput(arg1) {
   return window['go']['main']['App']['SetOutput'](arg1);
 }

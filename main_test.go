@@ -2,10 +2,11 @@ package main
 
 import (
 	"encoding/json"
-	"github.com/cnuo774-hash/bang-downloader/internal/config"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/cnuo774-hash/bang-downloader/internal/config"
 )
 
 func TestParseCLIArgsAcceptsOutputAfterSource(t *testing.T) {
@@ -42,6 +43,39 @@ func TestSetOutputFailurePreservesConfiguration(t *testing.T) {
 	}
 	if cfg.Output != before {
 		t.Fatal("failed settings save changed effective configuration")
+	}
+}
+
+func TestSetAppearancePersistsIndependentlyOfDownloadSettings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	data := []byte(`{"schemaVersion":1,"output":"/downloads","maxDownload":"2M","rpcSecret":"existing","engineVersion":"1.37.0"}`)
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := NewApp(nil, cfg)
+	if got := app.Config().Appearance; got != config.AppearanceKisaki {
+		t.Fatalf("existing settings should use the Kisaki appearance, got %q", got)
+	}
+	if err := app.SetAppearance(config.AppearanceSimple); err != nil {
+		t.Fatal(err)
+	}
+	saved, err := config.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Public().Appearance != config.AppearanceSimple || saved.Output != "/downloads" ||
+		saved.MaxDownload != "2M" || saved.RPCSecret != "existing" {
+		t.Fatal("appearance did not persist independently of download settings")
+	}
+	if err := app.SetAppearance("unknown"); err == nil {
+		t.Fatal("accepted unknown appearance")
+	}
+	if got := app.Config().Appearance; got != config.AppearanceSimple {
+		t.Fatalf("invalid selection changed the appearance to %q", got)
 	}
 }
 

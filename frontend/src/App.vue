@@ -8,7 +8,13 @@ import {
   ref,
   watch
 } from 'vue'
-import { backend, type PublicConfig, type Task, type TaskEvent } from './api'
+import {
+  backend,
+  type Appearance,
+  type PublicConfig,
+  type Task,
+  type TaskEvent
+} from './api'
 import { TaskStore } from './taskStore'
 import AppIcon from './components/AppIcon.vue'
 import TaskProgress from './components/TaskProgress.vue'
@@ -37,8 +43,11 @@ const tasks = computed(() => store.tasks)
 const config = ref<PublicConfig>({
   output: '',
   maxDownload: '',
-  engineVersion: '1.37.0'
+  engineVersion: '1.37.0',
+  appearance: 'kisaki'
 })
+const themed = computed(() => config.value.appearance === 'kisaki')
+const savingAppearance = ref(false)
 const activeView = ref<'tasks' | 'settings'>('tasks')
 const filter = ref<'all' | 'active' | 'complete'>('all')
 const showAdd = ref(false)
@@ -347,13 +356,28 @@ async function saveSettings() {
   busy.value = true
   try {
     await backend.saveSettings(config.value.output, config.value.maxDownload)
-    config.value = await backend.config()
+    const saved = await backend.config()
+    config.value.output = saved.output
+    config.value.maxDownload = saved.maxDownload
     output.value = config.value.output
     flash('设置已保存')
   } catch (error) {
     showError(error)
   } finally {
     busy.value = false
+  }
+}
+
+async function changeAppearance(next: Appearance) {
+  if (savingAppearance.value || config.value.appearance === next) return
+  savingAppearance.value = true
+  try {
+    await backend.setAppearance(next)
+    config.value.appearance = next
+  } catch (error) {
+    showError(error)
+  } finally {
+    savingAppearance.value = false
   }
 }
 
@@ -390,19 +414,32 @@ function showError(error: unknown) {
 </script>
 
 <template>
-  <div class="shell">
-    <div v-if="activeView === 'settings'" class="scene" aria-hidden="true">
+  <div class="shell" :data-appearance="config.appearance">
+    <div
+      v-if="themed && activeView === 'settings'"
+      class="scene"
+      aria-hidden="true"
+    >
       <img :src="kisakiBackground" alt="" draggable="false" />
     </div>
     <aside class="sidebar" :inert="modalOpen">
       <div class="brand">
-        <img class="brand-mark" :src="appIcon" alt="" draggable="false" />
+        <img
+          v-if="themed"
+          class="brand-mark"
+          :src="appIcon"
+          alt=""
+          draggable="false"
+        />
+        <span v-else class="brand-mark plain-brand"
+          ><AppIcon name="download" :size="21"
+        /></span>
         <div>
           <strong>Bang<span>.</span></strong
-          ><small>KISAKI EDITION</small>
+          ><small v-if="themed">KISAKI EDITION</small>
         </div>
       </div>
-      <p class="nav-label">工作空间</p>
+      <p v-if="themed" class="nav-label">工作空间</p>
       <nav aria-label="主导航">
         <button
           :class="{ selected: activeView === 'tasks' }"
@@ -421,7 +458,7 @@ function showError(error: unknown) {
         </button>
       </nav>
       <div class="sidebar-bottom">
-        <div class="theme-note">
+        <div v-if="themed" class="theme-note">
           <span class="theme-note-icon"
             ><AppIcon name="file" :size="18"
           /></span>
@@ -464,7 +501,7 @@ function showError(error: unknown) {
           <AppIcon name="plus" :size="18" />新建任务
         </button>
       </header>
-      <section class="welcome" aria-label="月社妃主题欢迎区">
+      <section v-if="themed" class="welcome" aria-label="月社妃主题欢迎区">
         <div class="welcome-art" aria-hidden="true">
           <img :src="kisakiBackground" alt="" draggable="false" />
         </div>
@@ -550,16 +587,22 @@ function showError(error: unknown) {
         </div>
         <div v-else-if="!visibleTasks.length" class="empty">
           <img
+            v-if="themed"
             :src="kisakiAvatar"
             alt="月社妃"
             class="empty-character"
             draggable="false"
           />
+          <span v-else class="plain-empty-icon"
+            ><AppIcon name="download" :size="28"
+          /></span>
           <div>
             <h3>
               {{
                 filter === 'all'
-                  ? '这里还很安静。'
+                  ? themed
+                    ? '这里还很安静。'
+                    : '暂无下载任务'
                   : filter === 'complete'
                     ? canLoadMore
                       ? '已加载列表中暂无已完成任务'
@@ -602,8 +645,8 @@ function showError(error: unknown) {
             ><DynamicScrollerItem
               :item="item"
               :active="active"
-              :size-dependencies="[item.completed, item.status, item.error]"
-              ><article class="task-row">
+              :size-dependencies="[item.name, item.status, item.error]"
+              ><article :class="['task-row', item.status]">
                 <div :class="['file-icon', item.status]">
                   <AppIcon
                     :name="item.status === 'complete' ? 'check' : 'file'"
@@ -622,6 +665,7 @@ function showError(error: unknown) {
                     :status="item.status"
                     :total="item.total"
                     :completed="item.completed"
+                    compact-complete
                   />
                   <div class="task-meta">
                     <span>{{ taskSizeText(item) }}</span>
@@ -631,9 +675,7 @@ function showError(error: unknown) {
                       >{{ progressState(item).percent }}%</span
                     ><span v-if="item.status === 'active'" class="task-speed"
                       >{{ bytes(item.downloadBps) }}/s</span
-                    ><span class="path" :title="item.output">{{
-                      item.output
-                    }}</span>
+                    >
                   </div>
                   <p v-if="item.error" class="task-error">{{ item.error }}</p>
                 </div>
@@ -682,7 +724,7 @@ function showError(error: unknown) {
               }}<AppIcon name="arrow" :size="14" /></button
           ></template>
         </DynamicScroller>
-        <footer class="panel-footer">
+        <footer v-if="themed" class="panel-footer">
           <span><span class="footer-dot"></span>本地下载 · 文件由你保管</span
           ><span>按自己的节奏来。</span>
         </footer>
@@ -692,22 +734,62 @@ function showError(error: unknown) {
     <main v-else class="settings-view" :inert="modalOpen">
       <header class="topbar">
         <div>
-          <p class="eyebrow">A PLACE FOR YOUR STORIES</p>
+          <p v-if="themed" class="eyebrow">A PLACE FOR YOUR STORIES</p>
           <h1>偏好设置<span class="heading-dot">.</span></h1>
         </div>
-        <span class="page-chip"
+        <span v-if="themed" class="page-chip"
           ><span class="theme-star" aria-hidden="true">✦</span
           >你的收藏，你的节奏</span
         >
       </header>
+      <section
+        class="settings-card appearance-card"
+        aria-labelledby="appearance-title"
+      >
+        <h2 id="appearance-title">外观</h2>
+        <div
+          class="tabs appearance-options"
+          role="group"
+          aria-labelledby="appearance-title"
+          :aria-busy="savingAppearance"
+        >
+          <button
+            type="button"
+            :class="{ active: themed }"
+            :aria-pressed="themed"
+            :disabled="savingAppearance"
+            @click="changeAppearance('kisaki')"
+          >
+            月社妃
+          </button>
+          <button
+            type="button"
+            :class="{ active: !themed }"
+            :aria-pressed="!themed"
+            :disabled="savingAppearance"
+            @click="changeAppearance('simple')"
+          >
+            简洁
+          </button>
+        </div>
+        <p role="status">
+          {{
+            savingAppearance
+              ? '正在保存外观…'
+              : themed
+                ? '月社妃插画与对白'
+                : '蓝灰配色与紧凑的任务列表'
+          }}
+        </p>
+      </section>
       <section class="settings-card">
         <div class="settings-intro">
           <span class="settings-icon"
             ><AppIcon name="settings" :size="24"
           /></span>
           <div>
-            <h2>为喜欢的故事，留一个位置</h2>
-            <p>选好保存位置，下一次的抵达也会被记得。</p>
+            <h2>{{ themed ? '为喜欢的故事，留一个位置' : '下载设置' }}</h2>
+            <p v-if="themed">选好保存位置，下一次的抵达也会被记得。</p>
           </div>
         </div>
         <form @submit.prevent="saveSettings">
@@ -752,7 +834,7 @@ function showError(error: unknown) {
           </div>
         </form>
       </section>
-      <section class="theme-card">
+      <section v-if="themed" class="theme-card">
         <img :src="kisakiAvatar" alt="月社妃" draggable="false" />
         <div>
           <span class="eyebrow">KISAKI EDITION</span>
